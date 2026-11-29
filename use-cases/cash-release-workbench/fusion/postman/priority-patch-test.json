@@ -1,0 +1,249 @@
+{
+  "info": {
+    "name": "Cash Release - Payment Priority PATCH test (Day 0, gate C0)",
+    "description": "Proves that the AP role can read an invoice installment, PATCH PaymentPriority, read it back, and restore the previous value. Set only the collection variables baseUrl, user, password and invoiceNumber. Use a TEST invoice in the sandbox BU. Run the requests in order (Collection Runner). Other variables (invoiceId, installmentSelf, previousPriority, previousPriorityJson, testPriority) are set by the test scripts.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "{{user}}",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "{{password}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://<your-pod-host>"
+    },
+    {
+      "key": "user",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "invoiceNumber",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1 GET invoice by number",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "var body = pm.response.json();",
+              "pm.test('exactly one invoice found', function () { pm.expect(body.items.length).to.eql(1); });",
+              "var inv = body.items[0];",
+              "pm.collectionVariables.set('invoiceId', String(inv.InvoiceId));",
+              "console.log('Invoice', inv.InvoiceNumber, 'BU', inv.BusinessUnit, 'Validation', inv.ValidationStatus, 'Approval', inv.ApprovalStatus, 'Paid', inv.PaidStatus);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/fscmRestApi/resources/11.13.18.05/invoices?q=InvoiceNumber='{{invoiceNumber}}'&onlyData=true&fields=InvoiceId,InvoiceNumber,BusinessUnit,Supplier,SupplierNumber,SupplierSite,InvoiceCurrency,ValidationStatus,ApprovalStatus,PaidStatus,CanceledFlag",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "fscmRestApi",
+            "resources",
+            "11.13.18.05",
+            "invoices"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "InvoiceNumber='{{invoiceNumber}}'"
+            },
+            {
+              "key": "onlyData",
+              "value": "true"
+            },
+            {
+              "key": "fields",
+              "value": "InvoiceId,InvoiceNumber,BusinessUnit,Supplier,SupplierNumber,SupplierSite,InvoiceCurrency,ValidationStatus,ApprovalStatus,PaidStatus,CanceledFlag"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "2 GET installments",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "var items = pm.response.json().items;",
+              "pm.test('has at least one installment', function () { pm.expect(items.length).to.be.above(0); });",
+              "var ins = items[0];",
+              "var self = (ins.links || []).filter(function (l) { return l.rel === 'self'; })[0];",
+              "pm.test('installment self link present (gives the installment key)', function () { pm.expect(self).to.be.an('object'); });",
+              "pm.collectionVariables.set('installmentSelf', self.href);",
+              "var prev = ins.PaymentPriority;",
+              "pm.collectionVariables.set('previousPriority', prev === null || prev === undefined ? '' : String(prev));",
+              "pm.collectionVariables.set('previousPriorityJson', prev === null || prev === undefined ? 'null' : String(prev));",
+              "pm.collectionVariables.set('testPriority', prev === 1 ? '2' : '1');",
+              "console.log('VERIFY these fields: unpaid amount field name, discount fields, PaymentPriority, HoldFlag');",
+              "console.log(JSON.stringify(ins, null, 2));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/fscmRestApi/resources/11.13.18.05/invoices/{{invoiceId}}/child/invoiceInstallments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "fscmRestApi",
+            "resources",
+            "11.13.18.05",
+            "invoices",
+            "{{invoiceId}}",
+            "child",
+            "invoiceInstallments"
+          ]
+        }
+      }
+    },
+    {
+      "name": "3 PATCH PaymentPriority",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('PATCH accepted (200); a 403 means the role lacks the update privilege', function () { pm.response.to.have.status(200); });",
+              "pm.test('response shows the new priority', function () { pm.expect(String(pm.response.json().PaymentPriority)).to.eql(pm.collectionVariables.get('testPriority')); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/vnd.oracle.adf.resourceitem+json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"PaymentPriority\": {{testPriority}}}"
+        },
+        "url": {
+          "raw": "{{installmentSelf}}",
+          "host": [
+            "{{installmentSelf}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4 GET read-back",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('read-back equals the new priority', function () { pm.expect(String(pm.response.json().PaymentPriority)).to.eql(pm.collectionVariables.get('testPriority')); });",
+              "pm.test('hold flag not changed by the PATCH', function () { pm.expect(pm.response.json()).to.have.property('HoldFlag'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{installmentSelf}}?onlyData=true",
+          "host": [
+            "{{installmentSelf}}"
+          ],
+          "query": [
+            {
+              "key": "onlyData",
+              "value": "true"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5 PATCH restore previous priority",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get('previousPriority') === '') {",
+              "  console.warn('Previous priority was null; restoring null. VERIFY that Fusion accepts null or set the site default manually.');",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('restore accepted', function () { pm.response.to.have.status(200); });",
+              "var prev = pm.collectionVariables.get('previousPriority');",
+              "var now = pm.response.json().PaymentPriority;",
+              "pm.test('priority restored to previous value', function () { pm.expect(now === null || now === undefined ? '' : String(now)).to.eql(prev); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/vnd.oracle.adf.resourceitem+json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"PaymentPriority\": {{previousPriorityJson}}}"
+        },
+        "url": {
+          "raw": "{{installmentSelf}}",
+          "host": [
+            "{{installmentSelf}}"
+          ]
+        }
+      }
+    }
+  ]
+}

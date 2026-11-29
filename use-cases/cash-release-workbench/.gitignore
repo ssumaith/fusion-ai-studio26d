@@ -1,0 +1,6 @@
+dist/
+__pycache__/
+*.pyc
+# tenant token maps hold pod-specific names; keep only the example in git
+token-map.*.json
+!token-map.example.json

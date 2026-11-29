@@ -1,0 +1,19 @@
+case,function,smallBusiness,strategic,annualisedYieldPct,daysEarly,amount,expected,note
+B01 hurdle just met,earlyPaymentDecision,0,0,12.0,20,10000,1,exactly 12% meets the hurdle
+B02 hurdle just missed,earlyPaymentDecision,0,0,11.99,20,10000,0,below 12% is blocked
+B03 too few days,earlyPaymentDecision,0,0,40,1,10000,0,fewer than 2 days early
+B04 minimum days,earlyPaymentDecision,0,0,40,2,10000,1,exactly 2 days is allowed
+B05 small business low yield,earlyPaymentDecision,1,0,5,10,10000,2,small business is forced early
+B06 small business too few days,earlyPaymentDecision,1,0,40,1,10000,0,rule 1 comes before rule 2
+B07 small business large amount,earlyPaymentDecision,1,0,20,10,300000,2,forced; the solver flags approval
+B08 large single payment,earlyPaymentDecision,0,0,20,20,250001,3,above 250000 needs approval
+B09 exactly at limit,earlyPaymentDecision,0,0,20,20,250000,1,250000 does not need approval
+B10 large and at hurdle,earlyPaymentDecision,0,0,12.0,20,250001,3,hurdle met and above limit
+B11 large below hurdle,earlyPaymentDecision,0,0,11.99,20,250001,0,hurdle checked before the limit
+B12 strategic below hurdle,earlyPaymentDecision,0,1,8,20,10000,0,strategic does not make a bad option allowed
+B13 strategic allowed,earlyPaymentDecision,0,1,20,20,10000,1,strategic never blocks an allowed option
+B14 strategic large,earlyPaymentDecision,0,1,20,20,250001,3,strategic does not remove approval
+B15 hurdle constant,hurdleRatePct,,,,,,12,
+B16 plan threshold constant,planApprovalThreshold,,,,,,500000,
+B17 single limit constant,singlePaymentApprovalLimit,,,,,,250000,
+B18 min days constant,minDaysEarly,,,,,,2,

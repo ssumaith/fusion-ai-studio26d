@@ -1,0 +1,8 @@
+{
+  "_comment": "Copy to token-map.<pod>.json and replace XXX with each workflow's fingerprint (python3 tools/package_skill.py --fingerprint <WORKFLOW_CODE>), then confirm against the exposed name shown in the capability editor. Do not commit tenant maps.",
+  "get_unpaid_installments": "get_unpaid_installments__XXX",
+  "get_supplier_profile": "get_supplier_profile__XXX",
+  "payment_policy": "payment_policy__XXX",
+  "set_payment_priority": "set_payment_priority__XXX",
+  "restore_payment_priority": "restore_payment_priority__XXX"
+}
